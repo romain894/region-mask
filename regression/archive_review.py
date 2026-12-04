@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 from .common import sha256
 
 CORE = ('report.md', 'manifest.json', 'stages.json', 'total.json', 'atlas.json')
-OPTIONAL = ('reviewer_notes.md', 'contact.png')
+OPTIONAL = ('reviewer_notes.md', 'contact.png', 'slivers.json')
 EVIDENCE = {'.md', '.json', '.png', '.svg', '.pdf'}
 LINK = re.compile(r'(!?\[[^\]\n]*\]\()([^\s)]+)(\))')
 

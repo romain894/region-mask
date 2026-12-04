@@ -20,6 +20,7 @@ from shapely.ops import transform
 
 from region_mask import ocean_partition as op
 from region_mask.oceans import generate_oceans
+from .area import area_measurement
 from .common import SIDECARS, environment, export_reference, sha256, write_json
 from .geometry import AREA_METHOD, compare_geometry
 
@@ -79,47 +80,136 @@ def change_table(metrics):
     return lines
 
 
-def atlas(output, marine, baseline, final, gaps):
+def detached_slivers(frame, max_km2=100.0):
+    """Find disconnected ocean polygon parts smaller than max_km2 touching another ocean."""
+    indexed = frame.set_index('parent_reg')
+    names = sorted(indexed.index)
+    geoms = {n: op.polygonal(indexed.loc[n].geometry) for n in names}
+    rows = []
+    for name in names:
+        others = {o: geoms[o] for o in names if o != name}
+        other_union = shapely.union_all(list(others.values())) if others else shapely.Polygon()
+        for part in shapely.get_parts(geoms[name]):
+            if part.geom_type != 'Polygon':
+                continue
+            km2 = area_measurement(part)['area_km2']
+            if km2 < max_km2 and part.intersects(other_union):
+                touching = [o for o, g in others.items() if part.intersects(g)]
+                pt = part.representative_point()
+                rows.append({
+                    'region': name,
+                    'touching': touching,
+                    'area_km2': km2,
+                    'point': [pt.x, pt.y],
+                    'bounds': list(part.bounds),
+                })
+    rows.sort(key=lambda r: r['area_km2'], reverse=True)
+    return rows
+
+
+def sliver_table(slivers):
+    lines = ['| Area km² | Region | Touching | Representative lon, lat | Bounds |',
+             '|---:|---|---|---|---|']
+    for s in slivers:
+        pt = f"({s['point'][0]:.4f}, {s['point'][1]:.4f})"
+        b = f"({', '.join(f'{x:.4f}' for x in s['bounds'])})"
+        lines.append(f"| {s['area_km2']:.4f} | {s['region']} | {', '.join(s['touching'])} | {pt} | {b} |")
+    return lines
+
+
+def atlas(output, marine, baseline, final, gaps, countries=None):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
-    names=sorted(final.parent_reg)
-    colors=dict(zip(names,plt.get_cmap('tab20').colors[:len(names)]))
-    locations=[{'bounds':op.GIBRALTAR_WINDOW,'labels':['North Atlantic Ocean','Mediterranean Region'], 'kind':'Gibraltar'}]+gaps
-    pages=[]
-    for number,location in enumerate(locations):
-        bounds=location['bounds']; dx=max(.01,(bounds[2]-bounds[0])*.12); dy=max(.01,(bounds[3]-bounds[1])*.12)
-        window=box(bounds[0]-dx,bounds[1]-dy,bounds[2]+dx,bounds[3]+dy)
-        fig,axes=plt.subplots(1,4,figsize=(16,4),sharex=True,sharey=True)
-        for ax,frame,title in zip(axes[:3],[marine,baseline,final],['Coarse source labels','Pinned baseline','Current corrected candidate']):
-            for name in names:
-                subset=frame[frame.parent_reg==name].copy()
-                subset.geometry=subset.geometry.map(lambda g:op.polygonal(g.intersection(window)))
-                subset=subset[~subset.is_empty]
-                if len(subset):subset.plot(ax=ax,color=colors[name],edgecolor='black',linewidth=.15)
-            ax.set_title(title,fontsize=10)
-        changes=[]
+    names = sorted(final.parent_reg)
+    colors = dict(zip(names, plt.get_cmap('tab20').colors[:len(names)]))
+    locations = [
+        {'bounds': list(c.window), 'labels': sorted(c.labels), 'kind': f'Boundary convention: {c.name}'}
+        for c in op.BOUNDARY_CONVENTIONS
+    ] + [
+        {'bounds': [-128.6, 51.1, -126.6, 52.9], 'labels': ['Arctic Ocean', 'North Pacific Ocean'],
+         'kind': 'Mapping fix: Smith Sound (B.C.)'},
+    ] + gaps
+    pages = []
+    for number, location in enumerate(locations):
+        bounds = location['bounds']
+        span_x = max(0.05, bounds[2] - bounds[0])
+        span_y = max(0.05, bounds[3] - bounds[1])
+        dx = max(.01, (bounds[2] - bounds[0]) * .12)
+        dy = max(.01, (bounds[3] - bounds[1]) * .12)
+        window = box(bounds[0] - dx, bounds[1] - dy, bounds[2] + dx, bounds[3] + dy)
+        cx, cy = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
+        ctx_half_x = max(0.25, span_x * 2.5)
+        ctx_half_y = max(0.25, span_y * 2.5)
+        ctx_window = box(max(-180, cx - ctx_half_x), max(-90, cy - ctx_half_y),
+                         min(180, cx + ctx_half_x), min(90, cy + ctx_half_y))
+
+        fig = plt.figure(figsize=(20, 4))
+        gs = fig.add_gridspec(1, 5)
+        ax_ctx = fig.add_subplot(gs[0, 0])
+        axes = [fig.add_subplot(gs[0, 1])]
+        for col in range(2, 5):
+            axes.append(fig.add_subplot(gs[0, col], sharex=axes[0], sharey=axes[0]))
+
+        # Wider context panel (candidate + land coastlines + red zoom box)
         for name in names:
-            a=op.polygonal(baseline.loc[baseline.parent_reg==name].geometry.iloc[0].intersection(window))
-            b=op.polygonal(final.loc[final.parent_reg==name].geometry.iloc[0].intersection(window))
+            subset = final[final.parent_reg == name].copy()
+            subset.geometry = subset.geometry.map(lambda g: op.polygonal(g.intersection(ctx_window)))
+            subset = subset[~subset.is_empty]
+            if len(subset):
+                subset.plot(ax=ax_ctx, color=colors[name], edgecolor='black', linewidth=.15)
+        if countries is not None:
+            csub = countries[countries.intersects(ctx_window)].copy()
+            if len(csub):
+                csub.geometry = csub.geometry.map(lambda g: op.polygonal(g.intersection(ctx_window)))
+                csub = csub[~csub.is_empty]
+                if len(csub):
+                    csub.plot(ax=ax_ctx, color='#d9d9d9', edgecolor='#666666', linewidth=.25)
+        gpd.GeoSeries([window], crs=4326).boundary.plot(ax=ax_ctx, color='red', linewidth=1.0, linestyle='--')
+        ax_ctx.set_xlim(ctx_window.bounds[0], ctx_window.bounds[2])
+        ax_ctx.set_ylim(ctx_window.bounds[1], ctx_window.bounds[3])
+        ax_ctx.set_facecolor('#eeeeee')
+        ax_ctx.tick_params(labelsize=7)
+        ax_ctx.set_aspect('auto')
+        ax_ctx.set_title('Wider context (candidate)', fontsize=10)
+
+        for ax, frame, title in zip(axes[:3], [marine, baseline, final],
+                                    ['Coarse source labels', 'Pinned baseline', 'Current corrected candidate']):
+            for name in names:
+                subset = frame[frame.parent_reg == name].copy()
+                subset.geometry = subset.geometry.map(lambda g: op.polygonal(g.intersection(window)))
+                subset = subset[~subset.is_empty]
+                if len(subset):
+                    subset.plot(ax=ax, color=colors[name], edgecolor='black', linewidth=.15)
+            ax.set_title(title, fontsize=10)
+        changes = []
+        for name in names:
+            a = op.polygonal(baseline.loc[baseline.parent_reg == name].geometry.iloc[0].intersection(window))
+            b = op.polygonal(final.loc[final.parent_reg == name].geometry.iloc[0].intersection(window))
             changes.append(a.symmetric_difference(b))
-        changed=op.polygonal(shapely.union_all(changes))
-        if not changed.is_empty:gpd.GeoSeries([changed],crs=4326).plot(ax=axes[3],color='#cc0088',edgecolor='#cc0088',linewidth=.3)
-        axes[3].set_title('Any label/footprint change (magenta)',fontsize=10)
+        changed = op.polygonal(shapely.union_all(changes))
+        if not changed.is_empty:
+            gpd.GeoSeries([changed], crs=4326).plot(ax=axes[3], color='#cc0088', edgecolor='#cc0088', linewidth=.3)
+        axes[3].set_title('Any label/footprint change (magenta)', fontsize=10)
         for ax in axes:
-            ax.set_xlim(window.bounds[0],window.bounds[2]); ax.set_ylim(window.bounds[1],window.bounds[3])
-            ax.set_facecolor('#eeeeee'); ax.tick_params(labelsize=7); ax.set_aspect('auto')
-        present=marine[marine.intersects(window)]
-        labels=sorted(set(present.parent_reg)|set(location['labels']))
-        fig.legend(handles=[Patch(facecolor=colors[n],label=n) for n in labels],loc='lower center',ncol=2,fontsize=8)
-        fig.suptitle(f'{number:02d}: {location["kind"]} — lon/lat bounds {tuple(round(x,5) for x in bounds)}',fontsize=10)
-        fig.tight_layout(rect=(0,.13,1,.93))
-        path=output/'figures'/f'{number:02d}.png';path.parent.mkdir(exist_ok=True)
-        fig.savefig(path,dpi=140);plt.close(fig)
-        pages.append({**location,'figure':str(path.relative_to(output)),
-                      'source_names':sorted(set(present['name'])),'review_status':'unreviewed'})
-        print(f'Atlas {number+1}/{len(locations)}',flush=True)
+            ax.set_xlim(window.bounds[0], window.bounds[2])
+            ax.set_ylim(window.bounds[1], window.bounds[3])
+            ax.set_facecolor('#eeeeee')
+            ax.tick_params(labelsize=7)
+            ax.set_aspect('auto')
+        present = marine[marine.intersects(window)]
+        labels = sorted(set(present.parent_reg) | set(location['labels']))
+        fig.legend(handles=[Patch(facecolor=colors[n], label=n) for n in labels], loc='lower center', ncol=3, fontsize=8)
+        fig.suptitle(f'{number:02d}: {location["kind"]} — lon/lat bounds {tuple(round(x, 5) for x in bounds)}', fontsize=10)
+        fig.tight_layout(rect=(0, .13, 1, .93))
+        path = output / 'figures' / f'{number:02d}.png'
+        path.parent.mkdir(exist_ok=True)
+        fig.savefig(path, dpi=140)
+        plt.close(fig)
+        pages.append({**location, 'figure': str(path.relative_to(output)),
+                      'source_names': sorted(set(present['name'])), 'review_status': 'unreviewed'})
+        print(f'Atlas {number + 1}/{len(locations)}', flush=True)
     return pages
 
 
@@ -149,7 +239,8 @@ def run(root, output):
                 ('02_explicit_water_repair',lambda:legacy_partition(waterframe(repaired),marine)),
                 ('03_country_clipping',lambda:legacy_partition(waterframe(clipped),marine)),
                 ('04_coarse_seam',lambda:legacy_partition(waterframe(clipped),close_seam(marine))),
-                ('05_gap_inference',lambda:op.partition_ocean(clipped,marine,gibraltar=False))]
+                ('05_gap_inference',lambda:op.partition_ocean(clipped,marine,gibraltar=False)),
+                ('06_gibraltar',lambda:op.partition_ocean(clipped,marine,conventions=(op.GIBRALTAR_CONVENTION,)))]
     stages={}
     for name,generate in generators:
         print('Generating '+name,flush=True)
@@ -161,14 +252,16 @@ def run(root, output):
     def record(gap,seeds,sample_metres):
         if len(seeds)>1:gaps.append({'bounds':list(gap.bounds),'labels':sorted(seeds),'kind':'Ambiguous gap'})
         return original(gap,seeds,sample_metres)
-    print('Generating 06_gibraltar (full current method)',flush=True)
+    print('Generating 07_local_conventions (full current method)',flush=True)
     with patch.object(op,'_gap_pieces',side_effect=record):
         final=op.partition_ocean(clipped,marine)
-    final.to_file(output/'06_gibraltar.gpkg',driver='GPKG')
-    stages['06_gibraltar']=compare_frames(variants[-1][1],final)
+    final.to_file(output/'07_local_conventions.gpkg',driver='GPKG')
+    stages['07_local_conventions']=compare_frames(variants[-1][1],final)
     total=compare_frames(baseline,final)
+    slivers=detached_slivers(final)
     write_json(output/'stages.json',stages);write_json(output/'total.json',total)
-    pages=atlas(output,marine,baseline,final,gaps)
+    write_json(output/'slivers.json',slivers)
+    pages=atlas(output,marine,baseline,final,gaps,countries=countries)
     write_json(output/'atlas.json',pages)
     lines=['# Controlled ocean correction review','',f'Reference: `{commit}`.','',
            'Production data and baseline are unchanged. This is a review experiment, not approval of any boundary.','',
@@ -178,13 +271,21 @@ def run(root, output):
            '## Total versus pinned baseline','']+change_table(total)
     lines+=['','## Controlled sequence','',
             'Each table compares to the preceding stage, not directly to baseline. Effects depend on order and interact. '
-            'Legacy rerun is a control for runtime/implementation differences. Explicit repair measures repair-policy differences '
-            'beyond repairs already implicit in the historical overlay. Country clipping may also change nearest-first assignments '
-            'through gap connectivity. Gap inference includes deterministic grouping and replacement of the old nearest-first policy. '
-            'The last stage isolates Gibraltar including its interaction with gap inference.','']
+            'Legacy rerun uses the current production marine-name mapping (so mapping fixes such as Smith Sound appear here versus the pinned baseline). '
+            'Explicit repair measures repair-policy differences beyond repairs already implicit in the historical overlay. '
+            'Country clipping may also change nearest-first assignments through gap connectivity. '
+            'Gap inference includes deterministic grouping and replacement of the old nearest-first policy with symmetric non-shared-boundary Voronoi splitting. '
+            'Stage 06 isolates Gibraltar; stage 07 adds the remaining explicit local boundary conventions (Shetland, SW Sumbawa, Talaud Islands, Tasmania South East Cape).','']
     for name,metrics in stages.items():lines+=['### '+name,'']+change_table(metrics)+['']
+    lines+=['## Detached boundary-sliver diagnostic','',
+            f'Disconnected ocean polygon components smaller than 100 km² that touch another ocean ({len(slivers)} found):','']
+    if slivers:
+        lines+=sliver_table(slivers)+['']
+    else:
+        lines+=['None found.','']
     lines+=['## Review atlas','',
-            'Axes are longitude/latitude, not an equal-area map. Grey means outside the displayed polygons, not necessarily land. '
+            'Axes are longitude/latitude, not an equal-area map. The leftmost panel shows wider context with country coastlines and a dashed red zoom box. '
+            'Grey in zoomed panels means outside the displayed ocean polygons, not necessarily land. '
             'Magenta includes label transfers and footprint differences. Fine slivers can be smaller than a pixel. '
             'All locations remain unapproved; inspect source names as well as geometry.','']
     for i,page in enumerate(pages):

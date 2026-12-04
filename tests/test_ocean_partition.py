@@ -7,7 +7,9 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 
 from region_mask.ocean_partition import (
-    apply_gibraltar, ocean_domain, partition_ocean, polygonal, validate_partition,
+    BOUNDARY_CONVENTIONS, BoundaryConvention, apply_boundary_convention,
+    apply_boundary_conventions, apply_gibraltar, ocean_domain, partition_ocean,
+    polygonal, validate_partition,
 )
 
 
@@ -100,6 +102,58 @@ class OceanPartitionTests(unittest.TestCase):
             validate_partition(self.water, {"a": box(0, 0, .01, .04)})
         with self.assertRaisesRegex(ValueError, "overlapping"):
             validate_partition(self.water, {"a": self.water, "b": box(0, 0, .01, .04)})
+
+    def test_shared_seam_gap_split_is_symmetric_under_label_renaming(self):
+        # Two adjacent coarse polygons sharing a seam at x=0.02 next to an open coastal gap
+        # for y in [0.02, 0.04]: renaming labels must not shift the Voronoi separator.
+        water = box(0, 0, .04, .04)
+        left, right = box(0, 0, .02, .02), box(.02, 0, .04, .02)
+        res_ab = partition_ocean(water, frame(["alpha", "zeta"], [left, right]),
+                                 gibraltar=False).set_index("parent_reg")
+        res_ba = partition_ocean(water, frame(["zeta", "alpha"], [left, right]),
+                                 gibraltar=False).set_index("parent_reg")
+        self.assertLess(
+            res_ab.loc["alpha", "geometry"].symmetric_difference(res_ba.loc["zeta", "geometry"]).area,
+            1e-12,
+        )
+        self.assertLess(
+            res_ab.loc["zeta", "geometry"].symmetric_difference(res_ba.loc["alpha", "geometry"]).area,
+            1e-12,
+        )
+
+    def test_boundary_convention_polyline_and_single_label_override(self):
+        water = box(0, 0, 2, 2)
+        regions = {"north": water, "south": Polygon()}
+        poly_conv = BoundaryConvention(
+            name="Bent cut",
+            window=(0.2, 0.2, 1.8, 1.8),
+            line=((0.2, 0.8), (1.0, 1.2), (1.8, 0.8)),
+            label_points={"north": (1.0, 1.6), "south": (1.0, 0.4)},
+        )
+        res = apply_boundary_convention(regions, water, poly_conv)
+        validate_partition(water, res)
+        self.assertTrue(res["north"].covers(Point(1.0, 1.5)))
+        self.assertTrue(res["south"].covers(Point(1.0, 0.5)))
+
+        single_conv = BoundaryConvention(
+            name="Single label",
+            window=(0.4, 0.4, 1.6, 1.6),
+            line=None,
+            label_points={"south": (1.0, 1.0)},
+        )
+        res2 = apply_boundary_convention(res, water, single_conv)
+        validate_partition(water, res2)
+        self.assertTrue(res2["south"].covers(Point(1.0, 1.5)))
+
+    def test_all_builtin_boundary_conventions_split_cleanly(self):
+        # Verify every configured local convention splits its window cleanly without error.
+        for conv in BOUNDARY_CONVENTIONS:
+            w = box(*conv.window)
+            regions = {lbl: (w if lbl == conv.labels[0] else Polygon()) for lbl in conv.labels}
+            res = apply_boundary_conventions(regions, w, conventions=(conv,))
+            validate_partition(w, res)
+            for lbl, pt in conv.label_points.items():
+                self.assertTrue(res[lbl].covers(Point(pt)), f"{conv.name}: {lbl} missed {pt}")
 
 
 if __name__ == "__main__":

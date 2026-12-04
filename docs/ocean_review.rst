@@ -20,20 +20,24 @@ An archive is immutable evidence, not approval. Later decisions belong in a
 separately dated record, and baseline promotion remains an explicit action.
 
 Outputs are ``report.md``, ``stages.json``, ``total.json``, ``atlas.json``,
-per-stage GeoPackages and PNG figures. JSON preserves unrounded measurements.
-The atlas includes Gibraltar and every multi-candidate gap encountered by the
-current method. Source names, bounds and an unreviewed status accompany each
-location. A map can be geometrically clean but geographically mislabelled.
+``slivers.json``, per-stage GeoPackages and PNG figures. JSON preserves
+unrounded measurements. The atlas includes every explicit boundary convention,
+the British Columbia Smith Sound correction, and every multi-candidate gap
+encountered by the current method, with a wider-context coastline panel
+alongside zoomed comparisons. Source names, bounds and an unreviewed status
+accompany each location. A map can be geometrically clean but geographically
+mislabelled.
 
 Controlled experiments
 ----------------------
 
-The sequence is pinned baseline, historical-method rerun, explicit water repair,
-country clipping, coarse eastern-seam closure, new gap inference, and Gibraltar.
-The historical rerun is a control: nonzero differences there cannot be attributed
-to the new corrections. The production mapping and Indian Ocean split are
-captured at the partition boundary so the review does not maintain a separate
-copy of the group definitions.
+The sequence is pinned baseline, historical-method rerun (using the current
+production marine-name mapping), explicit water repair, country clipping,
+coarse eastern-seam closure, symmetric gap inference, Gibraltar, and the
+remaining explicit local boundary conventions (Shetland, SW Sumbawa, Talaud
+Islands, and Tasmania South East Cape). The production mapping and Indian Ocean
+split are captured at the partition boundary so the review does not maintain a
+separate copy of the group definitions.
 
 Each comparison is conditional on preceding steps. Clipping can change gap
 connectivity and therefore change a nearest-first assignment; numerical overlay
@@ -79,15 +83,11 @@ Existing reports are historical artifacts and are not rewritten automatically.
 Initial review finding: Smith Sound
 ----------------------------------------
 
-The pinned marine feature ``ne_id=1159119367``, named ``Smith Sound``, has bounds
-approximately ``(-128.1021, 51.2974, -126.6914, 52.8426)``. The current name-based
-mapping assigns it to Arctic Ocean, although those coordinates are on the
-British Columbia coast. The `BC Geographical Names Office's Smith Inlet record
-<https://apps.gov.bc.ca/pub/bcgnws/names/27040.html>`_ locates Smith Inlet at the
-head of Smith Sound near 51.30 N, 127.29 W, corroborating the local identification.
-
-The atlas's first two ambiguous-gap panels expose propagation of this existing
-label into neighbouring water. These changes must not be approved merely because
-their topology is valid. Review feature identity and location, not just names;
-an explicit feature-ID mapping with geographical assertions is a possible next
-correction. This review deliberately does not change the mapping or baseline.
+In the initial 2026-09 review, pinned marine feature ``ne_id=1159119367``, named
+``Smith Sound``, with bounds approximately ``(-128.1021, 51.2974, -126.6914,
+52.8426)`` on the British Columbia coast, was mapped by name to Arctic Ocean
+(corroborated by the `BC Geographical Names Office's Smith Inlet record
+<https://apps.gov.bc.ca/pub/bcgnws/names/27040.html>`_ near 51.30 N, 127.29 W).
+This mapping has since been reassigned to North Pacific Ocean and guarded by an
+isolated-feature check in ``region_mask.oceans``. Production data and the pinned
+baseline remain unchanged pending review of the updated candidate.

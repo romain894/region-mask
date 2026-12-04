@@ -5,14 +5,29 @@ provide labels. Gap separators inferred from sampled coastlines are approximate,
 not new authoritative hydrographic boundaries. See docs/ocean_method.rst.
 """
 
+from dataclasses import dataclass
 import logging
 
 import geopandas as gpd
 import numpy as np
 from pyproj import CRS, Transformer
 import shapely
-from shapely.geometry import LineString, MultiPoint, Polygon, box
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
 from shapely.ops import split, transform
+
+
+@dataclass(frozen=True)
+class BoundaryConvention:
+    """Explicit local boundary override applied before and after gap inference."""
+    name: str
+    window: tuple[float, float, float, float]
+    label_points: dict[str, tuple[float, float]]
+    line: tuple[tuple[float, float], ...] | None = None
+    rationale: str = ""
+
+    @property
+    def labels(self):
+        return tuple(self.label_points)
 
 
 # WGS84 approximations of the named capes in IHO S-23 (1953), Mediterranean
@@ -20,6 +35,85 @@ from shapely.ops import split, transform
 # Source: https://iho.int/uploads/user/pubs/standards/s-23/S-23_Ed3_1953_EN.pdf
 GIBRALTAR_CAPES = ((-6.035, 36.183), (-5.922, 35.790))
 GIBRALTAR_WINDOW = (-6.3, 35.6, -5.1, 36.4)
+
+GIBRALTAR_CONVENTION = BoundaryConvention(
+    name="Gibraltar",
+    window=GIBRALTAR_WINDOW,
+    line=GIBRALTAR_CAPES,
+    label_points={
+        "North Atlantic Ocean": (-6.2, 36.0),
+        "Mediterranean Region": (-5.3, 36.0),
+    },
+    rationale="IHO S-23 (1953) western Mediterranean limit between Cape Trafalgar and Cape Spartel.",
+)
+
+# Local straight-line corrections for coarse Natural Earth coastal overshoots.
+# Each cut snaps onto the existing open-sea Natural Earth boundary vertices at the
+# window edges so open-ocean limits remain continuous outside the local window.
+BOUNDARY_CONVENTIONS = (
+    GIBRALTAR_CONVENTION,
+    BoundaryConvention(
+        name="Shetland",
+        window=(-1.563542, 60.35, -1.004739, 60.58),
+        line=((-1.563542, 60.504963), (-1.004739, 60.548888)),
+        label_points={
+            "Arctic Ocean": (-1.30, 60.56),
+            "North Atlantic Ocean": (-1.30, 60.40),
+        },
+        rationale=(
+            "Connects Natural Earth's existing west and east Norwegian Sea / North Atlantic "
+            "open-sea boundaries straight across Shetland, removing the coarse diagonal dip "
+            "into Mainland Shetland's eastern voes."
+        ),
+    ),
+    BoundaryConvention(
+        name="SW Sumbawa",
+        window=(116.82, -9.12, 117.02, -9.02),
+        line=None,
+        label_points={
+            "Indian Ocean": (116.92, -9.08),
+        },
+        rationale=(
+            "Terminates the Bali Sea / Indian Ocean line at Sumbawa's SW cape (~116.82 E), "
+            "removing the detached Bali Sea slivers along Sumbawa's south coast."
+        ),
+    ),
+    BoundaryConvention(
+        name="Talaud Islands",
+        window=(126.645531, 3.80, 126.939828, 4.35),
+        line=(
+            (126.645531, 4.003735),
+            (126.75, 4.07),
+            (126.82, 4.25),
+            (126.90, 4.28),
+            (126.939828, 4.279946),
+        ),
+        label_points={
+            "North Pacific Ocean": (126.75, 4.32),
+            "South China and Easter Archipelagic Seas": (126.85, 3.90),
+        },
+        rationale=(
+            "Follows the IHO S-23 (1953) Molucca Sea / Philippine Sea alignment through "
+            "Salebabu and Karakelong while connecting cleanly to Natural Earth's SW and SE "
+            "open-sea lines, removing coarse coastal slivers on both sides."
+        ),
+    ),
+    BoundaryConvention(
+        name="Tasmania South East Cape",
+        window=(146.30, -43.75, 146.95, -43.45),
+        line=((146.9167, -43.75), (146.9167, -43.59), (146.85, -43.59), (146.85, -43.45)),
+        label_points={
+            "Indian Ocean": (146.50, -43.65),
+            "South Pacific Ocean": (146.93, -43.55),
+        },
+        rationale=(
+            "Enforces the IHO S-23 (1953) 146 deg 55 min E (146.9167 E) South East Cape "
+            "meridian consistently against coarse Tasman Sea overshoot west of the cape, "
+            "while keeping east-facing Recherche Bay in South Pacific Ocean."
+        ),
+    ),
+)
+
 GAP_SAMPLE_METRES = 500.0
 AREA_TOLERANCE_DEG2 = 1e-9  # Numerical topology check, not a minimum feature size.
 
@@ -61,26 +155,70 @@ def ocean_domain(ocean, countries=None):
     return water
 
 
-def apply_gibraltar(regions, water):
-    """Replace all labels inside a local strait window with a coast-to-coast cut."""
-    atlantic, mediterranean = "North Atlantic Ocean", "Mediterranean Region"
-    if not {atlantic, mediterranean}.issubset(regions):
+def _extend_polyline(coords, window):
+    """Extend first and last polyline rays past the window so split() crosses cleanly."""
+    pts = [np.asarray(p, dtype=float) for p in coords]
+    if len(pts) < 2:
+        raise ValueError("Boundary cut line requires at least two points")
+    span = max(window[2] - window[0], window[3] - window[1], 1.0) * 5.0
+    d_start = pts[0] - pts[1]
+    d_end = pts[-1] - pts[-2]
+    n_start = float(np.linalg.norm(d_start))
+    n_end = float(np.linalg.norm(d_end))
+    if n_start == 0 or n_end == 0:
+        raise ValueError("Boundary cut line has zero-length end segment")
+    extended = [pts[0] + (span / n_start) * d_start, *pts, pts[-1] + (span / n_end) * d_end]
+    return LineString([tuple(p) for p in extended])
+
+
+def apply_boundary_convention(regions, water, convention):
+    """Replace all labels inside a local window using an explicit line or single-label rule."""
+    if not set(convention.labels).issubset(regions):
         return regions
-    window = box(*GIBRALTAR_WINDOW)
-    a, b = np.asarray(GIBRALTAR_CAPES, dtype=float)
-    direction = b - a
-    cutter = LineString([a - 5 * direction, b + 5 * direction])
-    halves = list(split(window, cutter).geoms)
-    if len(halves) != 2:
-        raise ValueError("Gibraltar separator must cross its complete correction window")
+    window = box(*convention.window)
     result = {name: polygonal(g.difference(window)) for name, g in regions.items()}
-    # East side is Mediterranean; selection uses signed side, not bounds ordering.
+    if convention.line is None:
+        if len(convention.labels) != 1:
+            raise ValueError(f"{convention.name}: single-label override requires exactly one label")
+        label = convention.labels[0]
+        result[label] = polygonal(result[label].union(water.intersection(window)))
+        return result
+    cutter = _extend_polyline(convention.line, convention.window)
+    halves = list(split(window, cutter).geoms)
+    if len(halves) != len(convention.label_points):
+        raise ValueError(
+            f"{convention.name}: separator must split its window into {len(convention.label_points)} parts, "
+            f"got {len(halves)}"
+        )
+    assigned = set()
     for half in halves:
-        p = half.representative_point()
-        side = direction[0] * (p.y - a[1]) - direction[1] * (p.x - a[0])
-        label = mediterranean if side > 0 else atlantic
+        matches = [
+            name for name, xy in convention.label_points.items()
+            if half.contains(Point(xy))
+        ]
+        if len(matches) != 1:
+            raise ValueError(
+                f"{convention.name}: expected exactly one label point in each window half, got {matches}"
+            )
+        label = matches[0]
+        assigned.add(label)
         result[label] = polygonal(result[label].union(water.intersection(half)))
+    if assigned != set(convention.labels):
+        raise ValueError(f"{convention.name}: not all labels were assigned ({assigned})")
     return result
+
+
+def apply_boundary_conventions(regions, water, conventions=BOUNDARY_CONVENTIONS):
+    """Apply a sequence of explicit local boundary conventions."""
+    result = regions
+    for convention in conventions:
+        result = apply_boundary_convention(result, water, convention)
+    return result
+
+
+def apply_gibraltar(regions, water):
+    """Replace all labels inside the local Gibraltar strait window with a coast-to-coast cut."""
+    return apply_boundary_convention(regions, water, GIBRALTAR_CONVENTION)
 
 
 def _gap_pieces(gap, seeds, sample_metres):
@@ -102,8 +240,14 @@ def _gap_pieces(gap, seeds, sample_metres):
     window = box(bounds[0] - margin, max(-90, bounds[1] - margin),
                  bounds[2] + margin, min(90, bounds[3] + margin))
     points, owners = [], []
+    clipped_seeds = {name: polygonal(seeds[name].intersection(window)) for name in names}
     for name in names:
-        edge = seeds[name].boundary.intersection(window)
+        other_seeds = shapely.union_all([clipped_seeds[o] for o in names if o != name])
+        # Exclude shared inter-seed seams so Voronoi separates open gap-facing boundaries
+        # symmetrically instead of letting shared-edge tie-breaking bias toward names[0].
+        edge = seeds[name].boundary.intersection(window).difference(other_seeds)
+        if edge.is_empty:
+            edge = seeds[name].boundary.intersection(window)
         if edge.is_empty:
             continue
         edge_m = transform(forward, edge)
@@ -113,11 +257,20 @@ def _gap_pieces(gap, seeds, sample_metres):
             # projected vertices destabilizing GEOS; coastline coordinates are untouched.
             points.append(tuple(np.round(xy, 3)))
             owners.append(name)
-    # Stable ownership for coincident samples, independent of source row order.
-    unique = {}
+        # Ensure short non-shared segments whose endpoints meet another seed still
+        # contribute an exclusive interior site.
+        for part in shapely.get_parts(edge_m):
+            if part.geom_type in ("LineString", "LinearRing") and part.length > 0:
+                mid = part.interpolate(0.5, normalized=True)
+                points.append((round(mid.x, 3), round(mid.y, 3)))
+                owners.append(name)
+    # Drop coincident multi-owner vertices (e.g. triple junctions) so ownership is
+    # strictly symmetric and independent of alphabetical label order.
+    owners_by_xy = {}
     for xy, name in zip(points, owners):
-        unique.setdefault(xy, name)
-    if len(unique) < 2:
+        owners_by_xy.setdefault(xy, set()).add(name)
+    unique = {xy: next(iter(group)) for xy, group in owners_by_xy.items() if len(group) == 1}
+    if len(set(unique.values())) < 2:
         raise ValueError("Insufficient distinct marine-boundary samples for an ambiguous gap")
     points = sorted(unique)
     extent = transform(forward, window).envelope
@@ -137,7 +290,7 @@ def _gap_pieces(gap, seeds, sample_metres):
     return result
 
 
-def partition_ocean(water, marine, *, sample_metres=GAP_SAMPLE_METRES, gibraltar=True):
+def partition_ocean(water, marine, *, sample_metres=GAP_SAMPLE_METRES, gibraltar=True, conventions=None):
     """Return a complete non-overlapping partition using ``parent_reg`` labels.
 
     Unmapped labels and cross-group coarse overlaps are rejected, not silently
@@ -149,6 +302,10 @@ def partition_ocean(water, marine, *, sample_metres=GAP_SAMPLE_METRES, gibraltar
         raise ValueError("Marine labels require EPSG:4326")
     if marine.parent_reg.isna().any():
         raise ValueError("All marine polygons must have a mapped parent_reg")
+    active_conventions = (
+        tuple(conventions) if conventions is not None
+        else (BOUNDARY_CONVENTIONS if gibraltar else ())
+    )
     grouped = marine.copy()
     grouped.geometry = grouped.geometry.map(polygonal)
     grouped = grouped.dissolve(by="parent_reg").sort_index()
@@ -160,8 +317,8 @@ def partition_ocean(water, marine, *, sample_metres=GAP_SAMPLE_METRES, gibraltar
         x = np.asarray(x)
         return np.where(x >= 179.9998, 180.0, x), y
     seeds = {name: polygonal(transform(close_seam, g)) for name, g in seeds.items()}
-    if gibraltar:
-        seeds = apply_gibraltar(seeds, water)
+    if active_conventions:
+        seeds = apply_boundary_conventions(seeds, water, active_conventions)
     names = sorted(seeds)
     for i, name in enumerate(names):
         for other in names[i + 1:]:
@@ -200,9 +357,9 @@ def partition_ocean(water, marine, *, sample_metres=GAP_SAMPLE_METRES, gibraltar
             if not piece.is_empty:
                 chunks[name].append(piece)
     regions = {name: polygonal(shapely.union_all(chunks[name])) for name in names}
-    # Reapply the explicit cut after inference so no inferred gap can cross it.
-    if gibraltar:
-        regions = apply_gibraltar(regions, water)
+    # Reapply explicit cuts after inference so no inferred gap can cross them.
+    if active_conventions:
+        regions = apply_boundary_conventions(regions, water, active_conventions)
     validate_partition(water, regions)
     logging.info("Ocean gap assignments: %s", stats)
     return gpd.GeoDataFrame({"parent_reg": names}, geometry=[regions[n] for n in names], crs=marine.crs)

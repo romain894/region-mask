@@ -6,6 +6,7 @@ See ocean_partition.py and docs/ocean_method.rst for the corrected assignment.
 
 import geopandas as gpd
 import pandas as pd
+import shapely
 from shapely.geometry import box
 from .ocean_partition import ocean_domain, partition_ocean
 import logging
@@ -96,7 +97,10 @@ def generate_oceans(ne_geo_marine_polys_path, ne_geo_ocean_path, codes_id_path, 
             "Internal U.S. (Alaska) Waters", "Queen Charlotte Strait", "Hecate Strait",
             "Cordova Bay", "Yangtze River", "Columbia River", "Salish Sea", "Bohol Sea",
             "Internal Philippines Waters", "Leyte Gulf", "Surigao Strait", "Samar Sea",
-            "Sibuyan Sea", "Tayabas Bay", "Baird Inlet", "Visayan Sea"
+            "Sibuyan Sea", "Tayabas Bay", "Baird Inlet", "Visayan Sea",
+            # Natural Earth ne_id=1159119367 is Smith Sound on the British Columbia coast
+            # (~51.3-52.8 N, 126.7-128.1 W), not the Arctic Smith Sound.
+            "Smith Sound"
         ],
         "South China and Easter Archipelagic Seas": [
             "South China Sea", "Java Sea", "Celebes Sea", "Sulu Sea", "Banda Sea",
@@ -144,7 +148,7 @@ def generate_oceans(ne_geo_marine_polys_path, ne_geo_ocean_path, codes_id_path, 
             "Arctic Ocean", "Beaufort Sea", "Chukchi Sea", "East Siberian Sea",
             "Laptev Sea", "Kara Sea", "Barents Sea", "White Sea", "Greenland Sea",
             "Lincoln Sea", "Amundsen Gulf", "Viscount Melville Sound", "Sognefjorden",
-            "The North Western Passages", "Kane Basin", "Smith Sound", "Hall Basin",
+            "The North Western Passages", "Kane Basin", "Hall Basin",
             "Kennedy Channel", "Robeson Channel", "Gulf of Ob", "Yenisey Gulf",
             "Khatanga Gulf", "Franklin Bay", "M'Clure Strait", "Storfjorden", "Wager Bay",
             "Karskiye Strait", "Vil'kitskogo Strait", "Mackenzie Bay", "Gulf of Boothia",
@@ -174,6 +178,24 @@ def generate_oceans(ne_geo_marine_polys_path, ne_geo_ocean_path, codes_id_path, 
     if gdf_marine["parent_reg"].isna().any():
         missing = gdf_marine.loc[gdf_marine["parent_reg"].isna(), "name"].tolist()
         raise ValueError(f"Unmapped marine names: {missing}")
+
+    # Guard against name-collision misassignments (e.g. Smith Sound in B.C. vs Arctic):
+    # reject any marine feature touching another group while far from the rest of its own.
+    geoms = gdf_marine.geometry.to_numpy()
+    groups = gdf_marine["parent_reg"].to_numpy()
+    for i, (geom, group) in enumerate(zip(geoms, groups)):
+        own_mask = (groups == group)
+        own_mask[i] = False
+        if not own_mask.any():
+            continue
+        if float(shapely.distance(geom, geoms[own_mask]).min()) > 2.0:
+            other_mask = (groups != group)
+            if other_mask.any() and float(shapely.distance(geom, geoms[other_mask]).min()) < 0.05:
+                row = gdf_marine.iloc[i]
+                raise ValueError(
+                    f"Marine feature {row['name']!r} (ne_id={row.get('ne_id')}) is isolated "
+                    f"inside another ocean group while >2 deg from {group!r}"
+                )
 
 
     ## Cut the Indian Ocean polygon that overflow into the Pacific Ocean

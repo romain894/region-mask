@@ -5,10 +5,12 @@ Purpose and scope
 -----------------
 
 The detailed Natural Earth ocean defines water coverage. The marine-polygons
-layer supplies labels, not coastline precision. The existing eleven groups,
-their membership and IDs, and the Indian Ocean split at 146.9167 degrees east
-are retained. This is a derived research dataset, not an authoritative maritime
-boundary product. No Marine Regions geometry is incorporated.
+layer supplies labels, not coastline precision. Marine polygons are grouped
+into eleven ocean regions with the Indian Ocean split at 146.9167 degrees east,
+and generation rejects any feature touching another group while more than two
+degrees from its own group. This is a derived research dataset, not an
+authoritative maritime boundary product. No Marine Regions geometry is
+incorporated.
 
 Footprint and country alignment
 --------------------------------
@@ -37,16 +39,19 @@ After dissolving the original marine polygons into the existing groups:
 * Close the coarse source's artificial eastern longitude seam: label vertices
   at or east of 179.9998 degrees are moved to 180 degrees. Detailed water
   coordinates are not snapped.
-* Apply the Gibraltar convention below and intersect labels with detailed water.
-  Unmapped labels and material cross-group source overlaps raise errors.
+* Apply the explicit local boundary conventions below and intersect labels with
+  detailed water. Unmapped labels, isolated cross-group misassignments, and
+  material cross-group source overlaps raise errors.
 * Assign a gap touching just one label to that group. For isolated components,
   search an expanding neighbourhood, starting at 0.05 degrees and doubling,
   until label candidates are found.
 * Split gaps with multiple candidates using sampled-boundary Voronoi cells in
   a local azimuthal-equidistant projection. Sample spacing is 500 metres.
-  Sample sites alone are rounded to one millimetre to avoid near-duplicate
-  vertices destabilizing the tessellation. Labels and coincident-site ownership
-  are sorted for deterministic results independent of input row order.
+  Shared inter-seed seams and coincident multi-owner sample vertices (such as
+  triple junctions) are excluded before tessellation so inferred separators are
+  symmetric and independent of alphabetical label order. Sample sites alone are
+  rounded to one millimetre to avoid near-duplicate vertices destabilizing the
+  tessellation.
 * Inverse-project separators, densifying their projected edges at 500 metres,
   then clip against the original water geometry. The detailed coastline is not
   round-tripped through the projection. Sequential clipping conserves remaining
@@ -60,25 +65,42 @@ spacing is neither coastline resolution nor a guaranteed error bound. Studies
 sensitive to inferred boundaries should compare smaller sampling spacings using
 ``partition_ocean(sample_metres=...)`` and inspect local results.
 
-Gibraltar convention
---------------------
+Explicit local boundary conventions
+-----------------------------------
 
-Within longitude/latitude bounds ``(-6.3, 35.6, -5.1, 36.4)``, replace existing
-labels with a straight longitude/latitude cut through approximate cape anchors:
+Where coarse Natural Earth marine polygons overshoot the detailed 10m coastline
+or misplace an open-sea boundary across coastal inlets and archipelagos, gap
+filling alone cannot correct the mislabelled strips. Five documented local
+window overrides are applied before and after gap inference (zero-width lines
+extended into land; no water is removed):
 
-* Cape Trafalgar: ``(-6.035, 36.183)``;
-* Cape Spartel: ``(-5.922, 35.790)``.
+* **Gibraltar** — window ``(-6.3, 35.6, -5.1, 36.4)``: straight longitude/latitude
+  cut through approximate IHO S-23 (1953) cape anchors — Cape Trafalgar
+  ``(-6.035, 36.183)`` and Cape Spartel ``(-5.922, 35.790)`` — separating North
+  Atlantic Ocean (west) from Mediterranean Region (east).
+* **Shetland** — window ``(-1.563542, 60.35, -1.004739, 60.58)``: straight cut
+  connecting Natural Earth's existing west ``(-1.563542, 60.504963)`` and east
+  ``(-1.004739, 60.548888)`` Norwegian Sea / North Atlantic open-sea vertices
+  across the archipelago, removing the coarse diagonal dip into Mainland
+  Shetland's eastern voes (Arctic Ocean north, North Atlantic Ocean south).
+* **SW Sumbawa** — window ``(116.82, -9.12, 117.02, -9.02)``: terminates the
+  Bali Sea / Indian Ocean line at Sumbawa's southwest cape (~116.82 E),
+  reassigning detached south-coast Bali Sea slivers to Indian Ocean.
+* **Talaud Islands** — window ``(126.645531, 3.80, 126.939828, 4.35)``:
+  piecewise-linear cut through Salebabu and Karakelong connecting Natural
+  Earth's SW ``(126.645531, 4.003735)`` and SE ``(126.939828, 4.279946)``
+  open-sea vertices along the IHO S-23 (1953) Molucca Sea / Philippine Sea
+  alignment, removing coarse coastal slivers on both sides (North Pacific Ocean
+  northwest, South China and Easter Archipelagic Seas southeast).
+* **Tasmania South East Cape** — window ``(146.30, -43.75, 146.95, -43.45)``:
+  enforces the IHO S-23 (1953) South East Cape meridian (``146.9167 E``) against
+  coarse Tasman Sea overshoot along Tasmania's southwest coast while keeping
+  east-facing Recherche Bay in South Pacific Ocean.
 
-West is North Atlantic Ocean; east is Mediterranean Region. The line extends
-into land and has no width, so no buffered strip removes water. Reapply it after
-gap inference. This also removes incorrectly labelled coastal strips in the
-coarse input, which gap filling alone cannot correct.
-
-The named capes follow the western Mediterranean limit in
-`IHO S-23, third edition (1953)
+The named limits reference `IHO S-23, third edition (1953)
 <https://iho.int/uploads/user/pubs/standards/s-23/S-23_Ed3_1953_EN.pdf>`_.
-The numerical anchors and planar line above are an explicit project convention,
-not a claim of exact digitization of official IHO coordinates or a geodesic limit.
+The numerical anchors and planar lines above are explicit project conventions,
+not claims of exact digitization of official IHO coordinates or geodesic limits.
 They should be reviewed for the intended scientific application.
 
 Validation and release review
