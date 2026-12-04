@@ -1,0 +1,530 @@
+{
+  "Arctic Ocean": {
+    "added_km2": 199.64155764484184,
+    "candidate": {
+      "area_km2": 15680667.567242919,
+      "area_numerical_uncertainty_km2": 1.0504124405380896e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -180.0,
+        50.72691478100006,
+        180.0,
+        90.00000000000006
+      ],
+      "coordinates": 118715,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 815,
+      "parts": 2,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 3.95592780930858e-10,
+    "net_area_change_km2": -2084.4219990428537,
+    "net_transfer_km2": -2084.4219990460438,
+    "passed": false,
+    "reference": {
+      "area_km2": 15682751.989241961,
+      "area_numerical_uncertainty_km2": 1.0387897819708292e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        50.72691478100006,
+        180.0,
+        90.00000000000006
+      ],
+      "coordinates": 119435,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 816,
+      "parts": 5,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -0.0001329117491925348,
+    "removed_km2": 2284.0635566908854,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 2483.705114335727
+  },
+  "Baltic Sea": {
+    "added_km2": 3.120628518169952e-12,
+    "candidate": {
+      "area_km2": 420987.10656596563,
+      "area_numerical_uncertainty_km2": 1.1507693030754765e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        9.434336785000085,
+        53.59837474200003,
+        30.246104363000086,
+        65.91209544500003
+      ],
+      "coordinates": 17828,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 536,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 1.6918850298006973e-15,
+    "net_area_change_km2": -0.0033103221212513745,
+    "net_transfer_km2": -0.0033103221025805995,
+    "passed": false,
+    "reference": {
+      "area_km2": 420987.10987628775,
+      "area_numerical_uncertainty_km2": 1.1626746869901317e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        9.434336785000085,
+        53.59837474200003,
+        30.246104363000086,
+        65.91209544500003
+      ],
+      "coordinates": 17860,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 536,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -7.86323866833869e-09,
+    "removed_km2": 0.003310322105701228,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 0.003310322108821856
+  },
+  "Caspian Sea": {
+    "added_km2": 1.3408969453839336e-13,
+    "candidate": {
+      "area_km2": 396194.4597435336,
+      "area_numerical_uncertainty_km2": 1.6248624556162205e-08,
+      "area_numerically_resolved": true,
+      "bounds": [
+        46.680430535000085,
+        36.58270905200004,
+        54.76742597700007,
+        47.12091705900008
+      ],
+      "coordinates": 3056,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 16,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 5.60234157438978e-17,
+    "net_area_change_km2": -0.0001153835910372436,
+    "net_transfer_km2": -0.00011538355720296963,
+    "passed": false,
+    "reference": {
+      "area_km2": 396194.45985891717,
+      "area_numerical_uncertainty_km2": 1.5905662222799376e-08,
+      "area_numerically_resolved": true,
+      "bounds": [
+        46.680430535000085,
+        36.58270905200004,
+        54.76742597700007,
+        47.12091705900008
+      ],
+      "coordinates": 3058,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 16,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -2.91229693313559e-10,
+    "removed_km2": 0.00011538355733705932,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 0.00011538355747114901
+  },
+  "Indian Ocean": {
+    "added_km2": 134.84089519076684,
+    "candidate": {
+      "area_km2": 71446773.63663581,
+      "area_numerical_uncertainty_km2": 1.3531788372554877e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        19.615836622809496,
+        -60.53346241642455,
+        146.9167,
+        30.519273179000038
+      ],
+      "coordinates": 50681,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 886,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 4.069920169243555e-12,
+    "net_area_change_km2": 90.96386474370956,
+    "net_transfer_km2": 90.96386468475703,
+    "passed": false,
+    "reference": {
+      "area_km2": 71446682.67277107,
+      "area_numerical_uncertainty_km2": 1.3599228478636455e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        19.615836622809496,
+        -60.53346241642455,
+        146.9167,
+        30.519273179000038
+      ],
+      "coordinates": 50635,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 886,
+      "parts": 6,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": 1.2731712843873807e-06,
+    "removed_km2": 43.87703050600981,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 178.71792569677666
+  },
+  "Mediterranean Region": {
+    "added_km2": 1057.4912514114758,
+    "candidate": {
+      "area_km2": 2986379.6146591394,
+      "area_numerical_uncertainty_km2": 6.388753214456116e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -6.0369204959048055,
+        30.26471588700008,
+        41.77393639400009,
+        47.28782786700003
+      ],
+      "coordinates": 23473,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 252,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 1.8414531435961434e-11,
+    "net_area_change_km2": 1047.0955692138523,
+    "net_transfer_km2": 1047.095569213918,
+    "passed": false,
+    "reference": {
+      "area_km2": 2985332.5190899256,
+      "area_numerical_uncertainty_km2": 6.39023442481008e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -6.134621111585217,
+        30.26471588700008,
+        41.77393639400009,
+        47.28782786700003
+      ],
+      "coordinates": 23619,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 252,
+      "parts": 5,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": 0.0003507467133118752,
+    "removed_km2": 10.395682197557816,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 1067.8869336090336
+  },
+  "North Atlantic Ocean": {
+    "added_km2": 153.37734741662354,
+    "candidate": {
+      "area_km2": 41660447.21796704,
+      "area_numerical_uncertainty_km2": 1.1929522749318654e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -97.89321855399993,
+        -0.8746070289999466,
+        11.437754754000082,
+        68.63056061400005
+      ],
+      "coordinates": 79967,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 1086,
+      "parts": 9,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 2.900637105912277e-11,
+    "net_area_change_km2": -1103.7817787006497,
+    "net_transfer_km2": -1103.7817786836056,
+    "passed": false,
+    "reference": {
+      "area_km2": 41661550.99974574,
+      "area_numerical_uncertainty_km2": 1.1775811868675425e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -97.89321855399993,
+        -0.8746070289999466,
+        11.437754754000082,
+        68.63056061400005
+      ],
+      "coordinates": 80091,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 1087,
+      "parts": 7,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -2.6494015518226533e-05,
+    "removed_km2": 1257.159126100229,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 1410.5364735168525
+  },
+  "North Pacific Ocean": {
+    "added_km2": 2215.3065523532746,
+    "candidate": {
+      "area_km2": 76803222.16265428,
+      "area_numerical_uncertainty_km2": 1.0047066782666535e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -180.0,
+        -0.0668876979622505,
+        180.0,
+        66.41437409100007
+      ],
+      "coordinates": 82836,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 1330,
+      "parts": 5,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 2.939640815539549e-10,
+    "net_area_change_km2": 2126.7592263519764,
+    "net_transfer_km2": 2126.759226328541,
+    "passed": false,
+    "reference": {
+      "area_km2": 76801095.40342793,
+      "area_numerical_uncertainty_km2": 9.572950192685236e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        -16.149111724999955,
+        180.0,
+        66.41437409100007
+      ],
+      "coordinates": 82558,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 1326,
+      "parts": 5,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": 2.7691782456751924e-05,
+    "removed_km2": 88.5473260247338,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 2303.853878378008
+  },
+  "South China and Easter Archipelagic Seas": {
+    "added_km2": 113.68109620187204,
+    "candidate": {
+      "area_km2": 6828890.451966666,
+      "area_numerical_uncertainty_km2": 6.673745964373475e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        95.46358013995824,
+        -10.852970143000654,
+        134.00513756600003,
+        25.283026434000078
+      ],
+      "coordinates": 38144,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 773,
+      "parts": 13,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 3.750169350072629e-12,
+    "net_area_change_km2": 66.8606472229585,
+    "net_transfer_km2": 66.86064722316169,
+    "passed": false,
+    "reference": {
+      "area_km2": 6828823.591319443,
+      "area_numerical_uncertainty_km2": 6.470579309921775e-07,
+      "area_numerically_resolved": true,
+      "bounds": [
+        95.46358013995824,
+        -10.852970143000654,
+        134.00513756600003,
+        25.283026434000078
+      ],
+      "coordinates": 38272,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 773,
+      "parts": 15,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": 9.790946614574928e-06,
+    "removed_km2": 46.82044897871034,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 160.50154518058238
+  },
+  "South Pacific Ocean": {
+    "added_km2": 63.23583868989705,
+    "candidate": {
+      "area_km2": 85553936.44087265,
+      "area_numerical_uncertainty_km2": 4.149526874722606e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        -60.53346241642455,
+        180.0,
+        3.651301988129177
+      ],
+      "coordinates": 46310,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 795,
+      "parts": 2,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 6.873908871850693e-12,
+    "net_area_change_km2": -99.34010981023312,
+    "net_transfer_km2": -99.34010981487656,
+    "passed": false,
+    "reference": {
+      "area_km2": 85554035.78098246,
+      "area_numerical_uncertainty_km2": 4.32544901777249e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        -60.53346241642455,
+        180.0,
+        3.651301988129177
+      ],
+      "coordinates": 46373,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 795,
+      "parts": 3,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -1.161138792616901e-06,
+    "removed_km2": 162.5759485047736,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 225.81178719467067
+  },
+  "Southern Atlantic Ocean": {
+    "added_km2": 0.8003635716511956,
+    "candidate": {
+      "area_km2": 40573060.38149053,
+      "area_numerical_uncertainty_km2": 3.2575399330865613e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -69.61681067599994,
+        -60.54843515399995,
+        19.63248063207295,
+        0.041327216000070166
+      ],
+      "coordinates": 15279,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 100,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 4.9371158353323386e-14,
+    "net_area_change_km2": -1.6595497280359268,
+    "net_transfer_km2": -1.6595497345601764,
+    "passed": false,
+    "reference": {
+      "area_km2": 40573062.04104026,
+      "area_numerical_uncertainty_km2": 3.266560224197476e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -69.61681067599994,
+        -60.54843515399995,
+        19.63248063207295,
+        0.041327216000070166
+      ],
+      "coordinates": 15301,
+      "empty": false,
+      "geometry_type": "Polygon",
+      "holes": 100,
+      "parts": 1,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -4.090274789606137e-08,
+    "removed_km2": 2.459913306211372,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 3.2602768778625677
+  },
+  "Southern Ocean": {
+    "added_km2": 1.8844701173193483e-11,
+    "candidate": {
+      "area_km2": 20873287.6507658,
+      "area_numerical_uncertainty_km2": 8.460187024737804e-06,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        -85.22193775799991,
+        180.0,
+        -55.697159276257935
+      ],
+      "coordinates": 27213,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 178,
+      "parts": 3,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "change_numerical_uncertainty_km2": 6.721782419923013e-13,
+    "net_area_change_km2": -43.059705436229706,
+    "net_transfer_km2": -43.05970542119865,
+    "passed": false,
+    "reference": {
+      "area_km2": 20873330.710471235,
+      "area_numerical_uncertainty_km2": 1.012945496952488e-05,
+      "area_numerically_resolved": true,
+      "bounds": [
+        -179.99999999999991,
+        -85.22193775799991,
+        180.0,
+        -16.96278239299994
+      ],
+      "coordinates": 27377,
+      "empty": false,
+      "geometry_type": "MultiPolygon",
+      "holes": 178,
+      "parts": 3,
+      "valid": true,
+      "validity_reason": "Valid Geometry"
+    },
+    "relative_area_change": -2.0629053423960047e-06,
+    "removed_km2": 43.059705421217494,
+    "spatial_equal": false,
+    "structural_equal": false,
+    "symmetric_difference_km2": 43.05970542123634
+  }
+}
