@@ -34,8 +34,8 @@ Controlled experiments
 The sequence is pinned baseline, historical-method rerun (using the current
 production marine-name mapping), explicit water repair, country clipping,
 coarse eastern-seam closure, symmetric gap inference, Gibraltar, and the
-remaining explicit local boundary conventions (Shetland, SW Sumbawa, Talaud
-Islands, and Tasmania South East Cape). The production mapping and Indian Ocean
+remaining explicit local boundary conventions (Shetland, Sunda Strait, SW
+Sumbawa, Talaud Islands, West Papua, and Tasmania South East Cape). The production mapping and Indian Ocean
 split are captured at the partition boundary so the review does not maintain a
 separate copy of the group definitions.
 

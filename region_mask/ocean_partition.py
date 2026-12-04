@@ -67,6 +67,29 @@ BOUNDARY_CONVENTIONS = (
         ),
     ),
     BoundaryConvention(
+        name="Sunda Strait",
+        window=(105.130203, -6.78, 105.35, -6.51),
+        line=(
+            (105.130203, -6.606056),
+            (105.17, -6.578),
+            (105.22, -6.555),
+            (105.23, -6.61),
+            (105.205, -6.668),
+            (105.27681, -6.726721),
+            (105.35, -6.78),
+        ),
+        label_points={
+            "South China and Easter Archipelagic Seas": (105.30, -6.55),
+            "Indian Ocean": (105.16, -6.74),
+        },
+        rationale=(
+            "Routes Natural Earth's Sumatra-to-Panaitan boundary along Panaitan Island's "
+            "land spine and straight across Panaitan Strait into Java (Ujung Kulon), "
+            "removing coarse Indian Ocean slivers around Panaitan's north/east shores "
+            "while keeping Panaitan's southwest-facing bay in Indian Ocean."
+        ),
+    ),
+    BoundaryConvention(
         name="SW Sumbawa",
         window=(116.82, -9.12, 117.02, -9.02),
         line=None,
@@ -96,6 +119,26 @@ BOUNDARY_CONVENTIONS = (
             "Follows the IHO S-23 (1953) Molucca Sea / Philippine Sea alignment through "
             "Salebabu and Karakelong while connecting cleanly to Natural Earth's SW and SE "
             "open-sea lines, removing coarse coastal slivers on both sides."
+        ),
+    ),
+    BoundaryConvention(
+        name="West Papua (Adi Island)",
+        window=(133.31, -4.26346, 133.55, -3.70),
+        line=(
+            (133.519427, -4.26346),
+            (133.535343, -4.215815),
+            (133.437713, -3.874687),
+            (133.40, -3.86),
+            (133.31, -3.70),
+        ),
+        label_points={
+            "South China and Easter Archipelagic Seas": (133.35, -4.22),
+            "Indian Ocean": (133.50, -3.80),
+        },
+        rationale=(
+            "Connects Natural Earth's Ceram Sea / Arafura Sea line cleanly across Adi "
+            "Island to the Bomberai headland, removing both the north-bay Ceram Sea "
+            "overshoot and the coarse Arafura Sea slivers wrapped around NW Adi Island."
         ),
     ),
     BoundaryConvention(

@@ -275,7 +275,7 @@ def run(root, output):
             'Explicit repair measures repair-policy differences beyond repairs already implicit in the historical overlay. '
             'Country clipping may also change nearest-first assignments through gap connectivity. '
             'Gap inference includes deterministic grouping and replacement of the old nearest-first policy with symmetric non-shared-boundary Voronoi splitting. '
-            'Stage 06 isolates Gibraltar; stage 07 adds the remaining explicit local boundary conventions (Shetland, SW Sumbawa, Talaud Islands, Tasmania South East Cape).','']
+            'Stage 06 isolates Gibraltar; stage 07 adds the remaining explicit local boundary conventions (Shetland, Sunda Strait, SW Sumbawa, Talaud Islands, West Papua, Tasmania South East Cape).','']
     for name,metrics in stages.items():lines+=['### '+name,'']+change_table(metrics)+['']
     lines+=['## Detached boundary-sliver diagnostic','',
             f'Disconnected ocean polygon components smaller than 100 km² that touch another ocean ({len(slivers)} found):','']

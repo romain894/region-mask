@@ -70,7 +70,7 @@ Explicit local boundary conventions
 
 Where coarse Natural Earth marine polygons overshoot the detailed 10m coastline
 or misplace an open-sea boundary across coastal inlets and archipelagos, gap
-filling alone cannot correct the mislabelled strips. Five documented local
+filling alone cannot correct the mislabelled strips. Seven documented local
 window overrides are applied before and after gap inference (zero-width lines
 extended into land; no water is removed):
 
@@ -83,6 +83,10 @@ extended into land; no water is removed):
   ``(-1.004739, 60.548888)`` Norwegian Sea / North Atlantic open-sea vertices
   across the archipelago, removing the coarse diagonal dip into Mainland
   Shetland's eastern voes (Arctic Ocean north, North Atlantic Ocean south).
+* **Sunda Strait** — window ``(105.130203, -6.78, 105.35, -6.51)``: straight cut
+  from Natural Earth's Sumatra-to-Panaitan vertex ``(105.130203, -6.606056)``
+  across Panaitan Island and Panaitan Strait into Java (Ujung Kulon), removing
+  coarse Indian Ocean slivers wrapped around Panaitan's north and east shores.
 * **SW Sumbawa** — window ``(116.82, -9.12, 117.02, -9.02)``: terminates the
   Bali Sea / Indian Ocean line at Sumbawa's southwest cape (~116.82 E),
   reassigning detached south-coast Bali Sea slivers to Indian Ocean.
@@ -92,6 +96,10 @@ extended into land; no water is removed):
   open-sea vertices along the IHO S-23 (1953) Molucca Sea / Philippine Sea
   alignment, removing coarse coastal slivers on both sides (North Pacific Ocean
   northwest, South China and Easter Archipelagic Seas southeast).
+* **West Papua (Adi Island)** — window ``(133.31, -4.26346, 133.55, -3.70)``:
+  connects Natural Earth's Ceram Sea / Arafura Sea line cleanly across Adi
+  Island to the Bomberai headland, removing both the north-bay Ceram Sea
+  overshoot and coarse Arafura Sea slivers wrapped around northwest Adi Island.
 * **Tasmania South East Cape** — window ``(146.30, -43.75, 146.95, -43.45)``:
   enforces the IHO S-23 (1953) South East Cape meridian (``146.9167 E``) against
   coarse Tasman Sea overshoot along Tasmania's southwest coast while keeping
